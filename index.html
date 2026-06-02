@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ImageGate Git 導入リファレンス</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;0,800;1,400&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#13100d;
+    --bg2:#1a1611;
+    --panel:#211c16;
+    --panel-edge:#332b22;
+    --ink:#f2ead9;
+    --ink-dim:#b6a890;
+    --ink-faint:#7d7160;
+    --git:#f05133;       /* git orange */
+    --git-soft:#ff7a5c;
+    --term:#7ee787;      /* terminal green */
+    --term-dim:#3f9d54;
+    --amber:#e8b04b;
+    --danger:#ff5b5b;
+    --blue:#6cb6ff;
+    --mono:'JetBrains Mono',monospace;
+    --sans:'IBM Plex Sans',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.7;
+    font-weight:300;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  /* grain + glow atmosphere */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(900px 600px at 12% -5%, rgba(240,81,51,.10), transparent 60%),
+      radial-gradient(800px 500px at 95% 8%, rgba(126,231,135,.06), transparent 55%);
+  }
+  .wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:0 24px}
+
+  /* ---------- HERO ---------- */
+  header{padding:80px 24px 40px;position:relative;z-index:1;max-width:1080px;margin:0 auto}
+  .kicker{
+    font-family:var(--mono);font-size:12px;letter-spacing:.32em;text-transform:uppercase;
+    color:var(--git-soft);display:flex;align-items:center;gap:12px;margin-bottom:26px;
+  }
+  .kicker::before{content:"";width:34px;height:1px;background:var(--git)}
+  h1{
+    font-family:var(--mono);font-weight:800;line-height:1.05;letter-spacing:-.02em;
+    font-size:clamp(34px,6vw,68px);color:var(--ink);
+  }
+  h1 .accent{color:var(--git)}
+  h1 .blink{color:var(--term);animation:blink 1.2s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .lede{margin-top:24px;max-width:660px;font-size:clamp(16px,2vw,19px);color:var(--ink-dim)}
+  .lede b{color:var(--ink);font-weight:600}
+  .metabar{
+    margin-top:34px;display:flex;flex-wrap:wrap;gap:10px;font-family:var(--mono);font-size:12.5px;
+  }
+  .metabar span{
+    border:1px solid var(--panel-edge);background:var(--panel);border-radius:999px;
+    padding:7px 14px;color:var(--ink-dim);
+  }
+  .metabar span b{color:var(--term);font-weight:500}
+
+  /* ---------- SECTION SCAFFOLD ---------- */
+  section{padding:54px 0;position:relative;z-index:1}
+  .sec-num{font-family:var(--mono);color:var(--git);font-size:13px;letter-spacing:.2em}
+  h2{
+    font-family:var(--mono);font-weight:700;font-size:clamp(23px,3.4vw,34px);
+    letter-spacing:-.01em;margin:8px 0 8px;line-height:1.15;
+  }
+  .sub{color:var(--ink-dim);max-width:720px;margin-bottom:30px;font-size:16px}
+  .sub b{color:var(--ink);font-weight:600}
+
+  /* ---------- INTERACTIVE 3-PLACES ---------- */
+  .stage{
+    background:linear-gradient(180deg,var(--panel),var(--bg2));
+    border:1px solid var(--panel-edge);border-radius:18px;padding:30px 24px 26px;
+    box-shadow:0 30px 70px -40px rgba(0,0,0,.8);
+  }
+  .lanes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;position:relative}
+  .lane{
+    background:var(--bg);border:1px solid var(--panel-edge);border-radius:14px;
+    min-height:230px;padding:14px 13px;display:flex;flex-direction:column;transition:.35s;
+  }
+  .lane.glow-git{border-color:var(--git);box-shadow:0 0 0 1px var(--git),0 0 34px -8px var(--git)}
+  .lane.glow-term{border-color:var(--term-dim);box-shadow:0 0 0 1px var(--term-dim),0 0 34px -8px var(--term-dim)}
+  .lane-h{font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.02em;display:flex;flex-direction:column;gap:3px}
+  .lane-h .en{color:var(--ink)}
+  .lane-h .jp{color:var(--ink-faint);font-weight:400;font-size:11px;letter-spacing:.05em}
+  .lane-h .tag{font-family:var(--mono);font-size:10px;color:var(--git-soft)}
+  .lane.l2 .tag{color:var(--amber)}
+  .lane.l3 .tag{color:var(--term)}
+  .files{margin-top:14px;display:flex;flex-direction:column;gap:7px;flex:1}
+  .file{
+    font-family:var(--mono);font-size:12px;padding:7px 10px;border-radius:8px;
+    background:var(--panel);border:1px solid var(--panel-edge);color:var(--ink-dim);
+    display:flex;align-items:center;gap:8px;transform:translateY(0);
+    transition:transform .45s cubic-bezier(.5,1.4,.4,1),opacity .3s,background .3s,color .3s,border-color .3s;
+  }
+  .file::before{content:"›";color:var(--ink-faint)}
+  .file.moved-stage{background:rgba(232,176,75,.12);border-color:var(--amber);color:var(--amber)}
+  .file.moved-commit{background:rgba(126,231,135,.10);border-color:var(--term-dim);color:var(--term)}
+  .file.pop{animation:pop .45s ease}
+  @keyframes pop{0%{transform:scale(.7);opacity:0}100%{transform:scale(1);opacity:1}}
+  .lane-foot{font-family:var(--mono);font-size:10.5px;color:var(--ink-faint);margin-top:10px;border-top:1px dashed var(--panel-edge);padding-top:8px}
+  .arrow{position:absolute;top:90px;font-family:var(--mono);color:var(--git);font-size:20px;opacity:.5}
+  .controls{margin-top:22px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .btn{
+    font-family:var(--mono);font-size:13px;font-weight:500;cursor:pointer;border:none;
+    padding:11px 18px;border-radius:10px;color:var(--bg);background:var(--ink);
+    transition:.2s;letter-spacing:.01em;
+  }
+  .btn:hover{transform:translateY(-2px)}
+  .btn.add{background:var(--amber)}
+  .btn.commit{background:var(--term)}
+  .btn.reset{background:transparent;color:var(--ink-dim);border:1px solid var(--panel-edge)}
+  .btn.reset:hover{color:var(--ink);border-color:var(--ink-dim)}
+  .btn:disabled{opacity:.32;cursor:not-allowed;transform:none}
+  .console{
+    margin-top:16px;font-family:var(--mono);font-size:12.5px;color:var(--term);
+    background:#0c0a08;border:1px solid var(--panel-edge);border-radius:10px;padding:13px 15px;min-height:46px;
+  }
+  .console .p{color:var(--git-soft)}
+  .console .muted{color:var(--ink-faint)}
+
+  /* ---------- SAFETY CARDS ---------- */
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .card{
+    background:var(--panel);border:1px solid var(--panel-edge);border-radius:14px;padding:20px 18px;
+    transition:.3s;position:relative;overflow:hidden;
+  }
+  .card:hover{transform:translateY(-4px);border-color:var(--git)}
+  .card .ic{font-family:var(--mono);font-size:22px;color:var(--git);margin-bottom:12px;font-weight:800}
+  .card h3{font-family:var(--mono);font-size:15px;margin-bottom:8px;color:var(--ink);font-weight:700}
+  .card p{font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+  .card code{font-family:var(--mono);color:var(--term);font-size:12px;background:#0c0a08;padding:1px 6px;border-radius:5px}
+
+  /* ---------- STEP TIMELINE ---------- */
+  .steps{display:flex;flex-direction:column;gap:0;border-left:2px solid var(--panel-edge);margin-left:8px}
+  .step{position:relative;padding:0 0 26px 30px}
+  .step:last-child{padding-bottom:4px}
+  .step::before{
+    content:attr(data-n);position:absolute;left:-17px;top:-2px;width:32px;height:32px;border-radius:50%;
+    background:var(--bg);border:2px solid var(--git);color:var(--git);font-family:var(--mono);
+    font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;
+  }
+  .step.safe::before{border-color:var(--term);color:var(--term)}
+  .step.gate::before{border-color:var(--amber);color:var(--amber);content:"⏸"}
+  .step h4{font-family:var(--mono);font-size:15.5px;margin-bottom:6px;font-weight:700;color:var(--ink)}
+  .cmd{
+    font-family:var(--mono);font-size:13px;background:#0c0a08;border:1px solid var(--panel-edge);
+    border-left:3px solid var(--git);border-radius:8px;padding:10px 13px;margin:8px 0;color:var(--ink);
+    overflow-x:auto;white-space:pre;
+  }
+  .cmd .c{color:var(--term)}
+  .cmd .f{color:var(--ink-faint)}
+  .step p{font-size:13.5px;color:var(--ink-dim)}
+  .step p b{color:var(--ink);font-weight:600}
+  .risk{font-family:var(--mono);font-size:11.5px;margin-top:6px;display:inline-flex;gap:7px;align-items:center;padding:4px 10px;border-radius:7px}
+  .risk.ok{color:var(--term);background:rgba(126,231,135,.08)}
+  .risk.note{color:var(--amber);background:rgba(232,176,75,.08)}
+
+  /* ---------- WORKFLOW FLOW ---------- */
+  .flow{display:flex;flex-direction:column;gap:0;align-items:stretch}
+  .frow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .fnode{
+    flex:1;min-width:180px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:12px;
+    padding:16px 16px;display:flex;gap:13px;align-items:flex-start;
+  }
+  .fnode .n{font-family:var(--mono);font-size:13px;font-weight:800;color:var(--bg);background:var(--blue);
+    width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .fnode.clean .n{background:var(--term)}
+  .fnode.ai .n{background:var(--git)}
+  .fnode.check .n{background:var(--amber)}
+  .fnode h4{font-family:var(--mono);font-size:13.5px;margin-bottom:3px;color:var(--ink);font-weight:700}
+  .fnode p{font-size:12.5px;color:var(--ink-dim)}
+  .fnode code{font-family:var(--mono);color:var(--term);font-size:11.5px}
+  .fdown{font-family:var(--mono);color:var(--git);text-align:center;padding:7px 0;font-size:18px}
+  .fork{display:flex;gap:14px;margin-top:0}
+  .fork .fnode{flex:1}
+  .fnode.good{border-color:var(--term-dim)}
+  .fnode.bad{border-color:var(--danger)}
+  .fnode.good .n{background:var(--term)}
+  .fnode.bad .n{background:var(--danger)}
+
+  /* ---------- GITIGNORE CODE ---------- */
+  .codeblock{
+    background:#0c0a08;border:1px solid var(--panel-edge);border-radius:14px;overflow:hidden;
+  }
+  .codeblock .bar{
+    display:flex;align-items:center;gap:8px;padding:11px 16px;border-bottom:1px solid var(--panel-edge);
+    font-family:var(--mono);font-size:12px;color:var(--ink-faint);
+  }
+  .dot{width:11px;height:11px;border-radius:50%}
+  .dot.r{background:#ff5f56}.dot.y{background:#ffbd2e}.dot.g{background:#27c93f}
+  .codeblock .bar .fname{margin-left:8px;color:var(--ink-dim)}
+  .codeblock pre{padding:18px 20px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.85}
+  .codeblock .cm{color:var(--ink-faint)}
+  .codeblock .ig{color:var(--git-soft)}
+  .codeblock .key{color:var(--term)}
+
+  /* ---------- DANGER ZONE ---------- */
+  .danger-zone{
+    background:linear-gradient(180deg,rgba(255,91,91,.07),transparent);
+    border:1px solid rgba(255,91,91,.4);border-radius:16px;padding:26px 24px;
+  }
+  .danger-zone .dh{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+  .danger-zone .dh .skull{font-family:var(--mono);font-size:22px;color:var(--danger)}
+  .danger-zone .dh h3{font-family:var(--mono);font-size:18px;color:var(--danger);font-weight:800;letter-spacing:.02em}
+  .danger-zone .di{color:var(--ink-dim);font-size:14px;margin-bottom:18px}
+  .dlist{display:flex;flex-direction:column;gap:11px}
+  .ditem{background:#160f0e;border:1px solid rgba(255,91,91,.28);border-radius:10px;padding:13px 16px}
+  .ditem code{font-family:var(--mono);color:var(--danger);font-size:13.5px;font-weight:700}
+  .ditem span{display:block;color:var(--ink-dim);font-size:13px;margin-top:4px}
+
+  /* ---------- RULES ---------- */
+  .rules{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .rule{background:var(--panel);border:1px solid var(--panel-edge);border-radius:12px;padding:18px 18px;display:flex;gap:14px}
+  .rule .rn{font-family:var(--mono);font-weight:800;font-size:20px;color:var(--git);line-height:1;flex-shrink:0}
+  .rule h4{font-family:var(--mono);font-size:14px;margin-bottom:5px;color:var(--ink);font-weight:700}
+  .rule p{font-size:13px;color:var(--ink-dim)}
+  .rule code{font-family:var(--mono);color:var(--term);font-size:11.5px;background:#0c0a08;padding:1px 5px;border-radius:4px}
+  .rule.priority{border-color:var(--git)}
+
+  /* ---------- PROMPT BOX ---------- */
+  .promptbox{background:#0c0a08;border:1px solid var(--panel-edge);border-radius:14px;overflow:hidden}
+  .promptbox .bar{display:flex;align-items:center;justify-content:space-between;padding:11px 16px;border-bottom:1px solid var(--panel-edge);font-family:var(--mono);font-size:12px;color:var(--ink-dim)}
+  .copybtn{font-family:var(--mono);font-size:11px;cursor:pointer;background:var(--panel);border:1px solid var(--panel-edge);color:var(--term);padding:5px 12px;border-radius:7px;transition:.2s}
+  .copybtn:hover{background:var(--term);color:var(--bg)}
+  .promptbox pre{padding:18px 20px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.7;color:var(--ink-dim);white-space:pre-wrap}
+  .promptbox pre b{color:var(--term);font-weight:500}
+
+  footer{padding:50px 24px 70px;text-align:center;position:relative;z-index:1}
+  footer .line{font-family:var(--mono);font-size:12.5px;color:var(--ink-faint)}
+  footer .line b{color:var(--git-soft);font-weight:500}
+
+  @media(max-width:760px){
+    .lanes{grid-template-columns:1fr;gap:34px}
+    .arrow{display:none}
+    .grid4{grid-template-columns:1fr 1fr}
+    .rules{grid-template-columns:1fr}
+    .fork{flex-direction:column}
+    h1{font-size:38px}
+  }
+  @media(max-width:460px){.grid4{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="kicker">ローカル開発基盤 / Git 導入リファレンス</div>
+  <h1>あなたの<span class="accent">セーブ＆ロード</span>を<br>手に入れる<span class="blink">_</span></h1>
+  <p class="lede">ImageGate を Git 管理下に置き、現在の <b>V2 MVP</b> を「いつでも戻れる原点」として固定するための、初心者向け実務リファレンス。Git の本当の価値は、あなたにとって <b>AI の変更を確認・検証・巻き戻すための監査ログ兼アンドゥ機能</b> です。</p>
+  <div class="metabar">
+    <span>対象 <b>~/play/imagegate</b></span>
+    <span>環境 <b>macOS</b></span>
+    <span>AI <b>Claude Code / Codex / ChatGPT</b></span>
+    <span>方針 <b>ローカル Git 優先</b></span>
+  </div>
+</header>
+
+<!-- 1. THREE PLACES -->
+<section class="wrap">
+  <div class="sec-num">01 / 概念</div>
+  <h2>Git の「3つの場所」</h2>
+  <p class="sub">Git のすべての基礎は、ファイルが <b>作業 → 棚 → 確定</b> の3段階を移動することです。下のボタンを押して、実際にファイルが動く様子を確かめてください。これが腑に落ちれば、残りは応用です。</p>
+
+  <div class="stage">
+    <div class="lanes" id="lanes">
+      <div class="arrow" style="left:calc(33.3% - 10px)">→</div>
+      <div class="arrow" style="left:calc(66.6% - 10px)">→</div>
+
+      <div class="lane l1" id="lane1">
+        <div class="lane-h">
+          <span class="en">Working Directory</span>
+          <span class="jp">作業ディレクトリ</span>
+          <span class="tag">＝ あなたが編集する実ファイル</span>
+        </div>
+        <div class="files" id="files1"></div>
+        <div class="lane-foot">編集しただけの状態。Git はまだ守っていない</div>
+      </div>
+
+      <div class="lane l2" id="lane2">
+        <div class="lane-h">
+          <span class="en">Staging Area</span>
+          <span class="jp">ステージング（棚）</span>
+          <span class="tag">＝ 次に記録するものを選ぶ棚</span>
+        </div>
+        <div class="files" id="files2"></div>
+        <div class="lane-foot">git add で載せる。まだ確定ではない</div>
+      </div>
+
+      <div class="lane l3" id="lane3">
+        <div class="lane-h">
+          <span class="en">Repository</span>
+          <span class="jp">リポジトリ（履歴）</span>
+          <span class="tag">＝ 確定したスナップショット</span>
+        </div>
+        <div class="files" id="files3"></div>
+        <div class="lane-foot">git commit で永久保存。セーブポイント</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn add" id="btnAdd">git add .</button>
+      <button class="btn commit" id="btnCommit" disabled>git commit -m "..."</button>
+      <button class="btn reset" id="btnReset">↺ やり直す</button>
+    </div>
+    <div class="console" id="console"><span class="muted">$ </span><span class="p">imagegate</span> <span class="muted">git:(main) ✗  3つのファイルが編集されています。「git add .」を押してみてください。</span></div>
+  </div>
+</section>
+
+<!-- 2. WHY SAFE -->
+<section class="wrap">
+  <div class="sec-num">02 / 目的</div>
+  <h2>Git を使うと何が安全になるか</h2>
+  <p class="sub">あなたが重視していた4点は、そのまま Git が提供する4つの安全に対応します。</p>
+  <div class="grid4">
+    <div class="card">
+      <div class="ic">±</div>
+      <h3>差分確認</h3>
+      <p><code>git diff</code> で、AI が触った全ファイルを <b>行単位</b> で確認。レポートと実態を照合できる。</p>
+    </div>
+    <div class="card">
+      <div class="ic">↺</div>
+      <h3>巻き戻し</h3>
+      <p>コミットはセーブポイント。AI がどれだけ壊しても、保存した状態に <b>確実に戻せる</b>。</p>
+    </div>
+    <div class="card">
+      <div class="ic">⚑</div>
+      <h3>初回固定</h3>
+      <p>今の V2 MVP を最初のコミットに。これが <b>原点</b> になり、最悪ここまで必ず戻れる。</p>
+    </div>
+    <div class="card">
+      <div class="ic">⇆</div>
+      <h3>レビュー</h3>
+      <p>変更を <code>.diff</code> に書き出し、別の AI に渡す。<b>AI を AI に検証させる</b> 二段構え。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. STEPS -->
+<section class="wrap">
+  <div class="sec-num">03 / 手順</div>
+  <h2>git init から初回コミットまで</h2>
+  <p class="sub">ターミナルで ImageGate フォルダに移動してから行う8ステップ。<b>緑=安全な確認 / オレンジ=人間が止まるゲート</b>。ここに破壊的な操作は一切登場しません。</p>
+
+  <div class="steps">
+    <div class="step safe" data-n="0">
+      <h4>移動して中身を確認</h4>
+      <div class="cmd"><span class="c">cd</span> ~/play/imagegate
+<span class="c">ls</span> -la</div>
+      <p>移動と一覧表示。<b>何も変更しない</b>。ここで <code style="font-family:var(--mono);color:var(--git-soft)">.git</code> が無いことを確認する。</p>
+      <span class="risk ok">● リスクなし（確認のみ）</span>
+    </div>
+
+    <div class="step safe" data-n="1">
+      <h4>Git の署名設定（初回のみ）</h4>
+      <div class="cmd"><span class="c">git</span> config --global user.name <span class="f">"あなたの名前"</span>
+<span class="c">git</span> config --global user.email <span class="f">"メールアドレス"</span></div>
+      <p>コミットに付く「誰が記録したか」の署名。<b>一度やれば二度目は不要</b>。設定済みなら飛ばす。</p>
+      <span class="risk ok">● リスクなし（設定のみ）</span>
+    </div>
+
+    <div class="step" data-n="2">
+      <h4>リポジトリを作る</h4>
+      <div class="cmd"><span class="c">git</span> init</div>
+      <p><code style="font-family:var(--mono);color:var(--git-soft)">.git</code> フォルダが作られ管理下に入る。<b>まだ何も記録されない</b>。既存ファイルは一切変更されない。</p>
+      <span class="risk ok">● ほぼリスクなし</span>
+    </div>
+
+    <div class="step" data-n="3">
+      <h4>.gitignore を置く（コミット前が鉄則）</h4>
+      <p>セクション05の内容でプロジェクト直下に作成。<b>順番が重要</b> ── 先にビルドキャッシュや秘密情報をコミットすると後始末が面倒。</p>
+      <span class="risk note">▲ 順番に注意：必ず add より前に置く</span>
+    </div>
+
+    <div class="step safe" data-n="4">
+      <h4>状態を確認（最も頼るべきコマンド）</h4>
+      <div class="cmd"><span class="c">git</span> status</div>
+      <p>今どのファイルが追跡対象か、何が無視されているかを表示。<b>除外したはずの <code style="font-family:var(--mono);color:var(--git-soft)">DerivedData</code> や <code style="font-family:var(--mono);color:var(--git-soft)">.DS_Store</code> が出てこないこと</b> を必ず確認。</p>
+      <span class="risk ok">● リスクなし（確認のみ）</span>
+    </div>
+
+    <div class="step" data-n="5">
+      <h4>全ファイルを棚に載せる</h4>
+      <div class="cmd"><span class="c">git</span> add .</div>
+      <p>除外分を除く全ファイルをステージングへ。<b>まだ確定ではない</b>（<code style="font-family:var(--mono);color:var(--git-soft)">git restore --staged .</code> で降ろせる）。</p>
+      <span class="risk ok">● 巻き戻し可能</span>
+    </div>
+
+    <div class="step safe" data-n="6">
+      <h4>もう一度確認</h4>
+      <div class="cmd"><span class="c">git</span> status</div>
+      <p>棚に載ったファイルが緑で表示される。<b>意図しないものが混ざっていないか最終チェック</b>。</p>
+      <span class="risk ok">● リスクなし（確認のみ）</span>
+    </div>
+
+    <div class="step" data-n="7">
+      <h4>初回コミット ── 原点を確定</h4>
+      <div class="cmd"><span class="c">git</span> commit -m <span class="f">"Initial commit: ImageGate V2 MVP"</span></div>
+      <p>現在の状態が <b>原点として永久保存</b> される。これで MVP は「いつでも戻れる安全地点」になる。</p>
+      <span class="risk ok">● セーブポイント完成 🎉</span>
+    </div>
+
+    <div class="step safe" data-n="8">
+      <h4>履歴を確認</h4>
+      <div class="cmd"><span class="c">git</span> log --oneline</div>
+      <p>コミットが1行で表示されれば成功。</p>
+      <span class="risk ok">● リスクなし（確認のみ）</span>
+    </div>
+  </div>
+</section>
+
+<!-- 4. AI WORKFLOW -->
+<section class="wrap">
+  <div class="sec-num">04 / ワークフロー</div>
+  <h2>AI エージェント開発の安全ループ</h2>
+  <p class="sub">初回コミット後、AI に実装させるたびに回す一周。肝は <b>「クリーンな状態から始め、コミット前に必ず diff を見る」</b> こと。これで AI の変更だけが純粋に差分へ出ます。</p>
+
+  <div class="flow">
+    <div class="frow">
+      <div class="fnode clean"><div class="n">A</div><div><h4>クリーンを確認</h4><p>AI に渡す前に <code>git status</code> →「working tree clean」を確認</p></div></div>
+    </div>
+    <div class="fdown">↓</div>
+    <div class="frow">
+      <div class="fnode ai"><div class="n">B</div><div><h4>AI に実装させる</h4><p>Claude Code / Codex がコードを変更する</p></div></div>
+    </div>
+    <div class="fdown">↓</div>
+    <div class="frow">
+      <div class="fnode check"><div class="n">C</div><div><h4>差分を確認・レビュー</h4><p><code>git diff</code> で目視 → <code>git diff &gt; review.diff</code> を別 AI に渡す</p></div></div>
+    </div>
+    <div class="fdown">↓ 判断 ↓</div>
+    <div class="fork">
+      <div class="fnode good"><div class="n">✓</div><div><h4>納得 → コミット</h4><p><code>git add . && git commit -m "..."</code> で新しいセーブポイント</p></div></div>
+      <div class="fnode bad"><div class="n">✗</div><div><h4>NG → 巻き戻し</h4><p><code>git restore .</code> で未コミット変更を破棄（※慎重に）</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. GITIGNORE -->
+<section class="wrap">
+  <div class="sec-num">05 / 設定</div>
+  <h2>ImageGate 用 .gitignore</h2>
+  <p class="sub">Swift / Xcode メニューバーアプリ前提。目的は <b>「再生成できるゴミを入れない」</b> と <b>「秘密情報を絶対に入れない」</b> の2つ。実物に <code>Pods/</code> 等があれば追記してください。</p>
+
+  <div class="codeblock">
+    <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">.gitignore</span></div>
+<pre><span class="cm"># === Xcode ユーザー個人設定 ===</span>
+<span class="ig">xcuserdata/</span>
+<span class="ig">*.xcuserstate</span>
+<span class="ig">*.xcscmblueprint</span>
+
+<span class="cm"># === ビルド生成物（再生成可能） ===</span>
+<span class="ig">build/</span>
+<span class="ig">DerivedData/</span>
+<span class="ig">*.dSYM</span>
+<span class="ig">*.ipa</span>
+
+<span class="cm"># === Swift Package Manager ===</span>
+<span class="ig">.build/</span>
+<span class="ig">.swiftpm/</span>
+<span class="cm"># Package.resolved はコミットする（依存固定の記録）</span>
+
+<span class="cm"># === macOS のゴミ ===</span>
+<span class="ig">.DS_Store</span>
+
+<span class="cm"># === 秘密情報（絶対に履歴へ入れない） ===</span>
+<span class="ig">.env</span>
+<span class="ig">.env.*</span>
+<span class="ig">*.key</span>
+<span class="ig">*.pem</span>
+<span class="ig">*.p12</span>
+<span class="ig">Secrets.swift</span>
+
+<span class="cm"># === エディタ / AI ツール設定 ===</span>
+<span class="ig">.vscode/</span>
+<span class="ig">.idea/</span></pre>
+  </div>
+</section>
+
+<!-- 6. CLAUDE CODE PROMPT -->
+<section class="wrap">
+  <div class="sec-num">06 / プロンプト</div>
+  <h2>Claude Code への初期化依頼</h2>
+  <p class="sub">肝は <b>「コミットの手前で必ず止めさせる」</b> こと。AI が一気に進めると、あなたが確認する機会も学ぶ機会も失われます。人間が最終ゲートを握るのが安全の核です。</p>
+
+  <div class="promptbox">
+    <div class="bar"><span>prompt → Claude Code</span><button class="copybtn" id="copyPrompt">⧉ コピー</button></div>
+<pre id="promptText">ImageGateプロジェクト（~/play/imagegate）をGit管理下に置きたい。
+私はGit初心者なので、以下のルールを厳守して進めてほしい。
+
+<b>【ルール】</b>
+- 各ステップごとに、実行するコマンドとその意味を説明してから実行する
+- git commit は私が明示的に「コミットして」と言うまで実行しない
+- 破壊的な操作（reset --hard など）は一切使わない
+- 秘密情報やビルド生成物が誤って追跡対象に入らないよう注意する
+
+<b>【やってほしいこと】</b>
+1. このプロジェクトがSwift/Xcodeプロジェクトか確認し、構成を報告する
+2. Swift/Xcode向けの .gitignore を作成する
+   （ビルド生成物・Xcodeユーザー設定・.DS_Store・秘密情報を除外）
+3. git init を実行する
+4. git status を表示し、何が追跡対象で何が無視されているか説明する
+5. git add . を実行する
+6. もう一度 git status を表示し、棚に載ったファイル一覧を見せる
+7. ここで一旦停止し、私の確認を待つ
+   （私が「コミットして」と言ったら commit する）
+
+初回コミットのメッセージは "Initial commit: ImageGate V2 MVP" にする予定。</pre>
+  </div>
+</section>
+
+<!-- 7. RULES -->
+<section class="wrap">
+  <div class="sec-num">07 / 運用</div>
+  <h2>今後守る Git 運用ルール</h2>
+  <p class="sub">一人 + AI 開発に最適化したルール。最初は上3つだけで十分です。</p>
+  <div class="rules">
+    <div class="rule priority"><div class="rn">1</div><div><h4>クリーンから始める</h4><p>AI に渡す前に <code>git status</code> で変更なしを確認。AI の変更だけが純粋に diff に出る。</p></div></div>
+    <div class="rule priority"><div class="rn">2</div><div><h4>コミット前に diff</h4><p>中身を見ずにコミットしない。これが監査ログとしての価値を生む。</p></div></div>
+    <div class="rule priority"><div class="rn">3</div><div><h4>こまめに、1コミット1目的</h4><p>「機能Aを追加」のように区切る。後で部分的に戻せる。</p></div></div>
+    <div class="rule"><div class="rn">4</div><div><h4>破棄は慎重に</h4><p><code>git restore .</code> は取り返しがつかない。残したい部分は先に退避。</p></div></div>
+    <div class="rule"><div class="rn">5</div><div><h4>危険操作を封印</h4><p>下の DANGER ZONE 参照。AI へのプロンプトにも明記する。</p></div></div>
+    <div class="rule"><div class="rn">6</div><div><h4>段階的に拡張</h4><p>ローカルに慣れたら GitHub 連携 → ブランチ戦略へ。今は手を出さない。</p></div></div>
+  </div>
+</section>
+
+<!-- 8. DANGER -->
+<section class="wrap">
+  <div class="danger-zone">
+    <div class="dh"><span class="skull">⚠</span><h3>DANGER ZONE ── 当面は封印</h3></div>
+    <p class="di">自分でも AI にも使わせない操作。必要になる場面は当面来ません。</p>
+    <div class="dlist">
+      <div class="ditem"><code>git reset --hard</code><span>コミットも未コミット変更も問答無用で消す。<b style="color:var(--git-soft)">初心者の事故率No.1</b>。</span></div>
+      <div class="ditem"><code>git clean -fd</code><span>未追跡ファイルを物理削除。.gitignore 漏れのファイルごと消える危険。</span></div>
+      <div class="ditem"><code>git push --force</code><span>（GitHub連携後）他人の履歴を上書きする。今は無関係だが将来のために記憶。</span></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="line">最初のゴール → <b>git commit -m "Initial commit: ImageGate V2 MVP"</b></div>
+  <div class="line" style="margin-top:8px">迷うファイルが出たら git status の出力をそのまま貼れば、一緒に .gitignore を詰めます。</div>
+</footer>
+
+<script>
+  const seed = ['MenuBarApp.swift','ImageGate.swift','Info.plist'];
+  let state = 'edited'; // edited -> staged -> committed
+  const f1=document.getElementById('files1'), f2=document.getElementById('files2'), f3=document.getElementById('files3');
+  const lane1=document.getElementById('lane1'), lane2=document.getElementById('lane2'), lane3=document.getElementById('lane3');
+  const btnAdd=document.getElementById('btnAdd'), btnCommit=document.getElementById('btnCommit'), btnReset=document.getElementById('btnReset');
+  const cons=document.getElementById('console');
+
+  function chip(name, cls){
+    const d=document.createElement('div');
+    d.className='file pop '+(cls||'');
+    d.textContent=name;
+    return d;
+  }
+  function clearLanes(){ f1.innerHTML=''; f2.innerHTML=''; f3.innerHTML=''; }
+  function render(){
+    clearLanes();
+    lane1.className='lane l1'; lane2.className='lane l2'; lane3.className='lane l3';
+    if(state==='edited'){
+      seed.forEach(n=>f1.appendChild(chip(n)));
+      lane1.classList.add('glow-git');
+      btnAdd.disabled=false; btnCommit.disabled=true;
+      cons.innerHTML='<span class="muted">$ </span><span class="p">imagegate</span> <span class="muted">git:(main) ✗  3つのファイルが編集済み。棚はまだ空です。</span>';
+    } else if(state==='staged'){
+      seed.forEach(n=>f2.appendChild(chip(n,'moved-stage')));
+      lane2.classList.add('glow-git');
+      btnAdd.disabled=true; btnCommit.disabled=false;
+      cons.innerHTML='<span class="muted">$ </span><span class="p">git add .</span><br><span style="color:var(--amber)">→ 3 files staged.</span> <span class="muted">棚に載りました。まだ確定ではありません（戻せます）。</span>';
+    } else {
+      seed.forEach(n=>f3.appendChild(chip(n,'moved-commit')));
+      lane3.classList.add('glow-term');
+      btnAdd.disabled=true; btnCommit.disabled=true;
+      cons.innerHTML='<span class="muted">$ </span><span class="p">git commit -m "Initial commit: ImageGate V2 MVP"</span><br><span style="color:var(--term)">✓ [main (root-commit)] 3 files committed.</span> <span class="muted">セーブポイント完成 🎉</span>';
+    }
+  }
+  btnAdd.onclick=()=>{ if(state==='edited'){state='staged';render();} };
+  btnCommit.onclick=()=>{ if(state==='staged'){state='committed';render();} };
+  btnReset.onclick=()=>{ state='edited'; render(); };
+  render();
+
+  document.getElementById('copyPrompt').onclick=function(){
+    const txt=document.getElementById('promptText').innerText;
+    navigator.clipboard.writeText(txt).then(()=>{
+      const b=this; const o=b.textContent; b.textContent='✓ コピー済み';
+      setTimeout(()=>b.textContent=o,1600);
+    });
+  };
+</script>
+</body>
+</html>
